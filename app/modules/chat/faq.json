@@ -1,0 +1,79 @@
+{
+  "_comment": "Edit these answers freely. Entries marked TODO are placeholders that must be filled with your real policy before launch. {dhakaCharge} and {outsideCharge} are replaced with live delivery charges from the database.",
+  "entries": [
+    {
+      "id": "delivery_charge",
+      "keywords": [
+        "delivery",
+        "charge",
+        "shipping",
+        "ডেলিভারি",
+        "চার্জ",
+        "ঢাকা",
+        "বাইরে",
+        "শিপিং"
+      ],
+      "question": "Delivery charge?",
+      "answer": "Delivery charge: Inside Dhaka ৳{dhakaCharge}, outside Dhaka ৳{outsideCharge}. Some products have free shipping, and the exact charge is shown in your order summary."
+    },
+    {
+      "id": "delivery_time",
+      "keywords": [
+        "delivery time",
+        "how long",
+        "kobe",
+        "কবে",
+        "কতদিন",
+        "সময়",
+        "কত দিন",
+        "পৌঁছাতে"
+      ],
+      "question": "How long does delivery take?",
+      "answer": "Delivery time after your order is confirmed: inside Dhaka 1–2 days, outside Dhaka 1–3 days."
+    },
+    {
+      "id": "return_exchange",
+      "keywords": [
+        "return",
+        "exchange",
+        "refund",
+        "ফেরত",
+        "বদল",
+        "এক্সচেঞ্জ",
+        "রিটার্ন"
+      ],
+      "question": "Return and exchange policy?",
+      "answer": "TODO: fill in your return and exchange policy (conditions, time limit, how to request)."
+    },
+    {
+      "id": "payment",
+      "keywords": [
+        "payment",
+        "pay",
+        "cod",
+        "bkash",
+        "nagad",
+        "পেমেন্ট",
+        "টাকা",
+        "ক্যাশ",
+        "বিকাশ",
+        "নগদ"
+      ],
+      "question": "Payment options?",
+      "answer": "Right now we accept Cash on Delivery (COD) — pay when you receive the parcel. We will never ask you for card numbers, bKash/Nagad PINs, OTPs or passwords in chat."
+    },
+    {
+      "id": "contact",
+      "keywords": [
+        "contact",
+        "phone",
+        "call",
+        "যোগাযোগ",
+        "ফোন",
+        "নম্বর"
+      ],
+      "question": "How do I contact the shop?",
+      "answer": "TODO: fill in your phone number, WhatsApp and support hours. You can also ask me to connect you with a staff member."
+    }
+  ]
+}
