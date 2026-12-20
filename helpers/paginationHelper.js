@@ -21,10 +21,10 @@
 
 //   module.exports = paginationHelpers
 
-const calculatePagination = (options) => {
+const calculatePagination = (options, { maxLimit = 100 } = {}) => {
   const page = Math.max(Number(options.page) || 1, 1);
   const limitRaw = Number(options.limit) || 10;
-  const limit = Math.min(Math.max(limitRaw, 1), 100); // max 100
+  const limit = Math.min(Math.max(limitRaw, 1), maxLimit); // default max 100
   const skip = (page - 1) * limit;
 
   const sortBy = options.sortBy || "createdAt";

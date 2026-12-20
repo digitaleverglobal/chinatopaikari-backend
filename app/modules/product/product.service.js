@@ -2,7 +2,6 @@ const { Op, where } = require("sequelize"); // Ensure Op is imported
 const paginationHelpers = require("../../../helpers/paginationHelper");
 const db = require("../../../models");
 const ApiError = require("../../../error/ApiError");
-const { publicUrlForFile } = require("../../../helpers/storage");
 const {
   normalizeVariantOptions,
   variantOptionKey,
@@ -601,7 +600,7 @@ const toImageUrl = (value) => {
   const image = String(value || "").trim();
   if (!image) return null;
   if (/^(https?:|data:|\/)/i.test(image)) return image;
-  return publicUrlForFile(image);
+  return `/images/${image}`;
 };
 
 const uniqueList = (items) => {

@@ -8,12 +8,8 @@ const path = require("path");
 const UPLOAD_DIR = process.env.UPLOAD_DIR || "images";
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-// Public URL of a stored file, e.g. "https://api.example.com/images/<uuid>.png".
-// PUBLIC_API_URL must be the backend's own origin: a relative "/images/..." path
-// resolves against whichever site the browser is on (e.g. the admin panel),
-// which does not serve these files.
-const PUBLIC_API_URL = (process.env.PUBLIC_API_URL || "").replace(/\/$/, "");
-const publicUrlForFile = (name) => `${PUBLIC_API_URL}/images/${path.basename(name)}`;
+// Public URL path of a stored file, e.g. "/images/<uuid>.png".
+const publicUrlForFile = (name) => `/images/${name}`;
 
 const DATA_URI = /^data:([^;,]+);base64,(.*)$/s;
 

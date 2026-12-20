@@ -6,3 +6,6 @@ Archive.zip
 Archive/
 scripts/
 inline-images-backup-*.json
+
+# Uploaded images (runtime data, not source code)
+images/

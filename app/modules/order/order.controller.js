@@ -64,7 +64,7 @@ const saveIncompleteOrder = catchAsync(async (req, res) => {
 });
 
 const getOrders = catchAsync(async (req, res) => {
-  const filters = pick(req.query, ["status", "search", "fromDate", "toDate", "assignedEmployeeId"]);
+  const filters = pick(req.query, ["status", "search", "fromDate", "toDate", "assignedEmployeeId", "ids"]);
   const paginationOptions = pick(req.query, ["page", "limit", "sortBy", "sortOrder"]);
   const result = await OrderService.getOrdersFromDB(filters, paginationOptions, req.user);
   sendResponse(res, {
@@ -182,6 +182,20 @@ const updateOrderStatus = catchAsync(async (req, res) => {
     statusCode: 200,
     success: true,
     message: "Order status updated successfully",
+    data: result,
+  });
+});
+
+const bulkUpdateOrderStatus = catchAsync(async (req, res) => {
+  const result = await OrderService.bulkUpdateOrderStatusInDB(
+    req.body.orderIds || [],
+    req.body.status,
+    req.user.Id,
+  );
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: `${result.updated} orders status updated successfully`,
     data: result,
   });
 });
@@ -321,6 +335,7 @@ const OrderController = {
   verifyReconfirmOtp,
   updateOrder,
   updateOrderStatus,
+  bulkUpdateOrderStatus,
   sendOrderToSteadfast,
   sendOrderToPathao,
   bulkSendOrdersToSteadfast,

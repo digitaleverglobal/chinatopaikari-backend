@@ -590,6 +590,22 @@ const getPathaoConfig = async () => {
 // asks for more) fires; report it as a courier timeout instead of letting it
 // surface as "Internal server error".
 const courierCooldown = require("./courierCooldown").createCourierCooldown();
+
+// A courier's HTTP status must not reach the admin client as-is: a 401/403 from
+// Steadfast or Pathao (wrong API key/secret) would look like our own session expiring
+// and log the admin out. Upstream auth failures and 5xx become 502; other 4xx become 400.
+const courierApiError = (provider, upstreamStatus, message) => {
+  const status = Number(upstreamStatus) || 0;
+  const clientStatus = status === 401 || status === 403 || status >= 500 ? 502 : 400;
+  const detail = message || `${provider} request failed`;
+  return new ApiError(
+    clientStatus,
+    status === 401 || status === 403
+      ? `${provider} API rejected the credentials (${status}): ${detail}`
+      : detail,
+  );
+};
+
 const courierFetch = async (provider, url, options, timeoutMs = 15000) => {
   courierCooldown.check(provider);
   let response;
@@ -647,7 +663,7 @@ const steadfastRequest = async (path, { method = "GET", body, timeoutMs = 15000 
     }
     if (Number(data?.status) === 429) throw courierCooldown.limited("Steadfast", response.headers?.get?.("retry-after"));
     if (!response.ok || (data?.status && Number(data.status) >= 400)) {
-      throw new ApiError(response.ok ? Number(data.status) : response.status || 400, data?.message || "Steadfast request failed");
+      throw courierApiError("Steadfast", response.ok ? Number(data.status) : response.status, data?.message || "Steadfast request failed");
     }
     courierCooldown.succeeded("Steadfast");
     return data;
@@ -680,7 +696,7 @@ const issuePathaoToken = async (config) => {
       data = text;
     }
     if (!response.ok || data?.type === "error") {
-      throw new ApiError(response.status || 400, data?.message || "Pathao token request failed");
+      throw courierApiError("Pathao", response.status, data?.message || "Pathao token request failed");
     }
     const token = data?.access_token || data?.data?.access_token || data?.token;
     if (!token) throw new ApiError(400, "Pathao access token missing from response");
@@ -754,7 +770,7 @@ const sendPathaoRequest = async (path, { method = "GET", body, config: resolvedC
       data = text;
     }
     if (!response.ok || data?.type === "error") {
-      throw new ApiError(response.status || 400, data?.message || "Pathao request failed");
+      throw courierApiError("Pathao", response.status, data?.message || "Pathao request failed");
     }
     courierCooldown.succeeded("Pathao");
     return data;
@@ -1331,14 +1347,23 @@ const getFraudGuardForOrder = async (plainOrder = {}) => {
 
 const getOrdersFromDB = async (filters, paginationOptions, currentUser = {}) => {
   const { page, limit, skip, sortBy, sortOrder } =
-    paginationHelpers.calculatePagination(paginationOptions);
+    paginationHelpers.calculatePagination(paginationOptions, { maxLimit: 500 });
 
-  const { status, search, fromDate, toDate, assignedEmployeeId } = filters;
+  const { status, search, fromDate, toDate, assignedEmployeeId, ids } = filters;
 
   const where = {};
 
   if (status && status !== "all") {
     where.status = OrderStatusService.toOrderStatusKey(status);
+  }
+
+  // Comma-separated order ids, e.g. the orders just sent to a courier.
+  if (ids) {
+    const idList = String(ids)
+      .split(",")
+      .map((id) => Number(id))
+      .filter((id) => Number.isInteger(id) && id > 0);
+    where.Id = { [Op.in]: idList.length ? idList : [0] };
   }
 
   if (assignedEmployeeId === "unassigned" || assignedEmployeeId === "not_assigned") {
@@ -2220,6 +2245,46 @@ const updateOrderStatusInDB = async (id, status, actorUserId) => {
   return order;
 };
 
+// Updates many orders to one status in a single transaction. Each order goes through
+// instance.update so the afterUpdate stock hook (orderStock.js) still runs per order.
+const bulkUpdateOrderStatusInDB = async (orderIds = [], status, actorUserId) => {
+  const ids = [...new Set(
+    (Array.isArray(orderIds) ? orderIds : [])
+      .map((id) => Number(id))
+      .filter(Boolean),
+  )];
+  if (!ids.length) throw new ApiError(400, "Order IDs are required");
+  const nextStatus = await validateOrderStatus(status);
+
+  const orders = await Order.findAll({
+    where: { Id: { [Op.in]: ids } },
+    paranoid: true,
+  });
+  if (!orders.length) throw new ApiError(404, "No matching orders found");
+
+  await db.sequelize.transaction(async (transaction) => {
+    for (const order of orders) {
+      await order.update({ status: nextStatus }, { transaction });
+    }
+  });
+
+  const updatedIds = orders.map((order) => order.Id);
+  await NotificationService.createForRoles(
+    ["superAdmin", "admin", "cs", "logistics"],
+    {
+      title: "Orders status updated",
+      message: `${updatedIds.length} orders are now ${nextStatus}`,
+      type: "order_status",
+      priority: ["cancelled", "returned", "incomplete"].includes(nextStatus) ? "high" : "normal",
+      url: `/#page=orders&orderStatus=${encodeURIComponent(nextStatus)}`,
+      data: { orderIds: updatedIds, status: nextStatus },
+      excludeUserId: actorUserId,
+    },
+  ).catch((error) => console.error("Bulk order status notification failed:", error.message));
+
+  return { updated: updatedIds.length, status: nextStatus, orderIds: updatedIds };
+};
+
 const OrderService = {
   createOrderInDB,
   createStaffOrderInDB,
@@ -2236,6 +2301,7 @@ const OrderService = {
   bulkAssignOrdersToEmployeeInDB,
   deleteOrderFromDB,
   updateOrderStatusInDB,
+  bulkUpdateOrderStatusInDB,
   sendOrderToSteadfastInDB,
   sendOrderToPathaoInDB,
   bulkSendOrdersToSteadfastInDB,

@@ -88,6 +88,16 @@ router.post(
 );
 router.get("/:id", auth(), requireDashboard("orders", "customers", "products.reviews"), OrderController.getOrderById);
 router.put(
+  "/status/bulk",
+  auth(
+    ENUM_USER_ROLE.SUPER_ADMIN,
+    ENUM_USER_ROLE.ADMIN,
+    ENUM_USER_ROLE.CS,
+    ENUM_USER_ROLE.LOGISTICS,
+  ), requireDashboard("orders", "customers"),
+  OrderController.bulkUpdateOrderStatus,
+);
+router.put(
   "/:id/status",
   auth(
     ENUM_USER_ROLE.SUPER_ADMIN,

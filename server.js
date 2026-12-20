@@ -395,6 +395,7 @@ const startServer = async () => {
         courierSyncWorker.start();
         scratchCardCourierSyncWorker.start();
       }
+      // The Meta outbox is shared through the live DB and sends Purchase events to Meta.
       // Local copies can opt out with META_OUTBOX_ENABLED=false so they do not send them.
       if (process.env.META_OUTBOX_ENABLED !== "false") {
         metaOutboxWorker.start();
